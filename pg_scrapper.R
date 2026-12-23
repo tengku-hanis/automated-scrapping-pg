@@ -20,7 +20,12 @@ library(readr)
 library(purrr)
 
 # Read  html
-pg <- read_html("https://publicgold.com.my/")
+# Browser user-agent required: site's WAF (Azure Application Gateway)
+# returns 403 to default rvest/curl user agents (added 23 Dec 2026)
+pg <- read_html(
+  "https://publicgold.com.my/",
+  useragent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+)
 
 
 # Extract data ------------------------------------------------------------
