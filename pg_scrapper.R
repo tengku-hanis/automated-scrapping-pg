@@ -20,12 +20,43 @@ library(readr)
 library(purrr)
 
 # Read  html
-# Browser user-agent required: site's WAF (Azure Application Gateway)
-# returns 403 to default rvest/curl user agents (added 23 Dec 2026)
-pg <- read_html(
-  "https://publicgold.com.my/",
-  useragent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-)
+# Site's WAF (Azure Application Gateway) 403-blocks default rvest/curl
+# agents and datacenter IPs (GitHub runners). Fetch with full browser-like
+# headers, retry a few times, and abort loudly with the response body if blocked.
+suppressPackageStartupMessages(library(httr))
+ua <- "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+resp <- NULL
+for (attempt in 1:5) {
+  resp <- try(GET(
+    "https://publicgold.com.my/",
+    user_agent(ua),
+    add_headers(
+      Accept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+      `Accept-Language` = "en-MY,en;q=0.9,ms;q=0.8",
+      `Accept-Encoding` = "gzip, deflate, br",
+      Connection = "keep-alive",
+      `Upgrade-Insecure-Requests` = "1",
+      `Sec-Fetch-Dest` = "document",
+      `Sec-Fetch-Mode` = "navigate",
+      `Sec-Fetch-Site` = "none",
+      `Sec-Fetch-User` = "?1",
+      `sec-ch-ua` = '"Chromium";v="131", "Not_A Brand";v="24"',
+      `sec-ch-ua-mobile` = "?0",
+      `sec-ch-ua-platform` = '"Windows"'
+    ),
+    timeout(30)
+  ), silent = TRUE)
+  if (!inherits(resp, "try-error") && status_code(resp) == 200) break
+  cat(sprintf("Attempt %d failed: %s\n", attempt,
+              if (inherits(resp, "try-error")) conditionMessage(attr(resp, "condition"))
+              else paste("HTTP", status_code(resp))))
+  Sys.sleep(20)
+}
+if (inherits(resp, "try-error") || status_code(resp) != 200) {
+  if (!inherits(resp, "try-error")) cat(rawToChar(content(resp, as = "raw")), "\n")
+  stop("publicgold.com.my fetch failed after retries")
+}
+pg <- read_html(resp)
 
 
 # Extract data ------------------------------------------------------------
