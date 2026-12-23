@@ -16,24 +16,9 @@ jobs:
     # Load repo and install R
     steps:
     - uses: actions/checkout@master
-    - uses: r-lib/actions/setup-r@v2
-      with:
-        use-public-rspm: true
-        
-    # imports an action from another repository, 
-    # that deals with the dependencies
-    - uses: r-lib/actions/setup-r-dependencies@v2
-      with: 
-        # add all the packages used in the script!
-        packages: |
-          any::rvest
-          any::lubridate
-          any::dplyr
-          any::tidyr
-          any::stringr
-          any::readr
-          any::purrr  
-        
+    # self-hosted runner already has R (4.3.3) and all packages installed;
+    # setup-r/setup-r-dependencies would try to reinstall and fail on sudo
+    
     # Run R script
     - name: Scrape
       run: Rscript pg_scrapper.R
