@@ -29,7 +29,11 @@ jobs:
         git config --local user.name actions-user
         git config --local user.email "actions@github.com"
         git add data/*
-        git commit -am "GH ACTION Headlines $(date)"
+        git commit -am "GH ACTION Headlines $(date)" || echo "nothing to commit"
+        # another workflow ("biga: data update") also pushes to main; rebase onto
+        # the latest remote before pushing, otherwise the push is rejected as
+        # non-fast-forward and the whole run fails
+        git pull --rebase origin main
         git push origin main
       env:
         REPO_KEY: ${{secrets.GITHUB_TOKEN}}
